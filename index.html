@@ -241,7 +241,7 @@ footer{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);color:v
         <h3>Ageing rules</h3>
         <ul class="guards">
           <li>Orphan ageing 0–15 days: same-site FLOOR only, and salvaging max_ageing at least 1 day more than the orphan's ageing. Orphans aged 0–2 days match single-product AWBs only; 3–15 days can also take a same-site FLOOR combo.</li>
-          <li>Orphan ageing 16 days or more: same-site FLOOR, same-site LOSS, then cross-site FLOOR and LOSS; salvaging max_ageing must not be less than the orphan's ageing.</li>
+          <li>Orphan ageing 16 days or more: same-site FLOOR, same-site LOSS, then cross-site FLOOR and LOSS. FLOOR (same-site and cross-site): salvaging max_ageing must be at least 1 day more than the orphan's ageing. LOSS (same-site and cross-site): no ageing check; Notes says "LOSS match — ageing not checked (orphan X days, pendency Y days)".</li>
         </ul>
         <h3>Match rules (70% minimum)</h3>
         <ol class="ladder">
@@ -271,6 +271,8 @@ footer{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);color:v
           <li>When a brand is known, the salvaging description must carry that brand (one-letter typos and joined spellings allowed: "dot&amp;kay" = Dot &amp; Key, "ANTOSHAN" = Santoshan), or come from that client when the brand is a client name. A different brand, or a listing with no brand, is not matched. Brands that are ordinary words ("Every", "Wow", "Joy") must open the listing. If Brand and Entered Brand name two different real brands, either may match and Notes says "Brand columns differ — check image".</li>
           <li>A description that is only the brand ("safari", "VAN HEUSEN", "LAKMÉ") is not matched: a brand sells many products. Marketplaces and couriers are not brands (Flipkart, Flipkart Plus, Amazon, Myntra, Meesho, Ajio, JioMart, Nykaa, FirstCry, Tata CLiQ, Shadowfax…). The client-name rule (3/4) needs at least 2 real product words in common ("Plus" alone is not enough).</li>
           <li>Model codes written in the orphan description (NH500, A15, OP11) must be in the listing. Strengths written as % must agree when both sides state one (Niacinamide 10% ≠ 5%). Detergents, soaps and cleaners: powder ≠ liquid ≠ gel ≠ bar.</li>
+          <li><b>Details the client checks.</b> When both the orphan and the pendency state a detail, it must agree, otherwise the pair is rejected: colour (clothes, shoes, bags, jewellery, watches, home items, lipstick/nail/eye make-up), shade number, men/women/boys/girls, adult/kid, size (UK 7 ≠ UK 8, M ≠ L, Single ≠ King), variant / flavour / fragrance (Kesar ≠ Rose, Jamun ≠ Pineapple) and vitamin (C ≠ E). When only the pendency states it, the pair is matched and Notes starts with "CONFIRM ON IMAGE: colour red / size UK 8 / variant jamun …" for the team to check the photo.</li>
+          <li><b>Vague pendencies (every client with FTPL or Meesho in its name).</b> A pendency that names no brand ("Women Floral Printed Kurta") can take a branded orphan only when its product value is at least that brand's typical value (the median value of the brand's own salvaging listings), so a Louis Vuitton watch never goes against a ₹499 "red watch". A brand with no priced listings is not matched to a vague pendency. Match Basis shows "Vague pendency (no brand) — value checked".</li>
           <li>Orphans with no brand match only on a detailed description: at least 3 product words in common. "Gold chain", "Leather belt", "Shower Gel Bottle" are not matched.</li>
           <li>Salvaging descriptions are cleaned before matching: the 2-character seller code after the first word ("Ghar <s>JV</s> Soaps", "Bella <s>EY</s> Vita", "Pack <s>SR</s> of 5"), leading "New" / "Free" / "Original" and "[sku_…]" tags are ignored. The original text is still shown.</li>
           <li>EAN barcode: when the orphan (description, barcode or label text) and the salvaging description both carry a 13-digit EAN, the same EAN is an exact match and a different EAN is never a match.</li>
@@ -338,7 +340,7 @@ const CFG = {
   SHORT_ORPHAN_AGE: 15,   // orphan ageing up to and including this: same-site FLOOR only, salvaging ageing ≥ orphan ageing + SHORT_MIN_GAP
   COMBO_MIN_ORPHAN_AGE: 3, // combo AWBs are matched only for orphans aged this many days or more
   SHORT_MIN_GAP: 1,
-  LONG_MIN_GAP: 0,        // orphan ageing 15 or more: FLOOR then LOSS, salvaging ageing ≥ orphan ageing + LONG_MIN_GAP
+  LONG_MIN_GAP: 1,        // orphan ageing 16+: FLOOR (same/cross-site) needs salvaging ageing ≥ orphan ageing + 1; LOSS has no ageing check (flagged)
   TOPK: 6,                // candidates kept per orphan
   MAX_SCORE_CANDS: 150,   // candidates scored per orphan per scope
   SITE_ALIASES: {         // orphan site name → salvaging DC LIABILITY name (lower-case)
@@ -523,6 +525,36 @@ function cleanSalvDesc(d) {
 }
 function eansOf(text) { return [...new Set((String(text || '').match(/(?<!\d)\d{13}(?!\d)/g) || []).filter(x => /^[0-9]/.test(x)))]; }
 
+/* ---------- product details the client checks: colour, shade, gender, size, variant ---------- */
+const COLOUR_SYN = { gray: 'grey', burgundy: 'maroon', wine: 'maroon', multicolor: 'multi', multicolour: 'multi', multicoloured: 'multi', multicolored: 'multi', offwhite: 'white' };
+const COLOURS = new Set('red pink blue navy black white green yellow orange purple maroon brown grey beige nude coral magenta violet teal turquoise mauve khaki olive multi'.split(' '));
+const VARIANT_WORDS = new Set('strawberry watermelon mango orange lemon blueberry cherry grape peach apple pomegranate papaya banana avocado cucumber coconut rose lavender vanilla chocolate mint jasmine sandalwood lime grapefruit kiwi pineapple guava litchi lychee melon ocean menthol aqua oud musk citrus jamun neem tulsi charcoal saffron kesar turmeric rosemary onion'.split(' '));
+function attrsOf(raw) {
+  let t = ' ' + String(raw == null ? '' : raw).toLowerCase().replace(/[’']/g, '').replace(/baby\s*pink/g, 'pink').replace(/off[\s-]*white/g, 'offwhite').replace(/multi[\s-]*colou?r(ed)?/g, 'multicolor') + ' ';
+  const w = t.split(/[^a-z0-9.]+/).filter(Boolean);
+  const col = new Set(); for (const x of w) { const c = COLOUR_SYN[x] || x; if (COLOURS.has(c)) col.add(c); }
+  const gen = new Set(), age = new Set();
+  if (/\b(men|man|mens|male|gents|gentlemen|boy|boys)\b/.test(t)) gen.add('m');
+  if (/\b(women|woman|womens|ladies|lady|female|girl|girls)\b/.test(t)) gen.add('f');
+  if (/\bunisex\b/.test(t)) { gen.add('m'); gen.add('f'); }
+  if (/\b(boy|boys|girl|girls|kid|kids|child|children|baby|babies|infant|infants|toddler|toddlers|junior)\b/.test(t)) age.add('kid');
+  if (/\b(men|man|mens|women|woman|womens|ladies|lady|gents|adult|adults)\b/.test(t)) age.add('adult');
+  const shoe = new Set(); for (const m of t.matchAll(/\b(?:uk|us|eu|ind|india)\s*[-:]?\s*(\d{1,2}(?:\.5)?)\b/g)) shoe.add(String(+m[1]));
+  const app = new Set();
+  for (const m of t.matchAll(/\bsize\s*[-:]?\s*(xxs|xs|s|m|l|xl|xxl|xxxl|[2-6]xl)\b/g)) app.add(m[1]);
+  for (const m of t.matchAll(/[\s,(\[\/](xxs|xs|xl|xxl|xxxl|[2-6]xl)(?=[\s,)\]\/]|$)/g)) app.add(m[1]);
+  for (const m of t.matchAll(/[,(\[]\s*(s|m|l)\s*(?=[,)\]])/g)) app.add(m[1]);
+  const bed = new Set(); for (const m of t.matchAll(/\b(single|double|king|queen)\s*(?:size|bed)\b/g)) bed.add(m[1]);
+  const shade = new Set(); for (const m of t.matchAll(/\bshade\s*(?:no\.?|number|#)?\s*([a-z]?\d{1,3}[a-z]?)\b/g)) shade.add(m[1].replace(/^0+(?=\d)/, ''));
+  const head = t.split(/\s(?:with|for|enriched|infused|containing)\s|[|(]/)[0];
+  const variant = new Set(head.split(/[^a-z]+/).filter(x => VARIANT_WORDS.has(x)));
+  const vit = new Set(); for (const m of t.matchAll(/\bvit(?:amin)?\.?\s*([a-e])(?![a-z])/g)) vit.add(m[1]);   // Vitamin C ≠ Vitamin E
+  return { col, gen, age, shoe, app, bed, shade, variant, vit };
+}
+const COLOUR_FAMS = ['apparel', 'footwear', 'bags', 'jewellery', 'eyewear', 'watch', 'mobile_acc', 'electronics', 'home', 'toys'];
+const MAKEUP = /\b(lipstick|lip\s*(?:gloss|tint|liner|crayon|balm)|nail\s*(?:polish|paint|enamel)|kajal|eyeliner|eye\s*shadow|mascara|blush|foundation|concealer|compact|hair\s*(?:colou?r|dye)|bindi|bangles?)\b/i;
+const disjoint = (a, b) => a.size && b.size && ![...a].some(x => b.has(x));
+
 /* ---------- misc ---------- */
 function isPackagingBrand(b) { const k = keyOf(b); return /shadowfax|shadowfa|hadowfa|shadofax|shdowfax|sfx/.test(k); }
 // marketplaces and couriers are where a product was sold or shipped, not its brand ("Flipkart Plus", "Amazon", "Myntra")
@@ -686,6 +718,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
       ctext: norm(desc).replace(/\s/g, ''), q: quantities(desc), fam: families(t),
       site, siteRaw: base[sc.site], age: num(base[sc.age]), month: sc.month ? base[sc.month] : '', mrank: monthRank(sc.month ? base[sc.month] : ''),
       ptype: ptypeOf(base), isCombo, compIdx, compCount, cat,
+      value: sc.value ? num(base[sc.value]) : null,
       cpend: sc.cpend ? String(base[sc.cpend] == null ? '' : base[sc.cpend]) : '', cbucket: sc.cbucket ? String(base[sc.cbucket] == null ? '' : base[sc.cbucket]) : '',
       client: sc.client ? String(base[sc.client] == null ? '' : base[sc.client]).trim() : '', clKey: sc.client ? clientKey(base[sc.client]) : '',
       useKey: isCombo ? base[sc.awb] + '#' + compIdx : String(base[sc.awb]).trim(),
@@ -946,7 +979,38 @@ async function runMatch(orph, salv, combo, progress, opts) {
     const covS = stot > 1e-9 ? Math.min(1, sgot / Math.min(stot, Math.max(tot * 1.6, 1e-9))) : 0;
     return { s: 0.78 * covO + 0.22 * covS, hit, specHit };
   }
+  function attrMismatch(o, e) {
+    const A = o._at || (o._at = attrsOf(o.descRaw)), B = e._at || (e._at = attrsOf(e.desc));
+    const fams = new Set([...(o.ofam || []), ...(e.fam || [])]);
+    const colourMatters = COLOUR_FAMS.some(f => fams.has(f)) || MAKEUP.test(o.descRaw) || MAKEUP.test(e.desc);
+    if (colourMatters && !A.col.has('multi') && !B.col.has('multi') && disjoint(A.col, B.col)) return 'Colour mismatch (' + [...A.col].join('/') + ' vs ' + [...B.col].join('/') + ')';
+    if (disjoint(A.shade, B.shade)) return 'Shade mismatch (' + [...A.shade][0] + ' vs ' + [...B.shade][0] + ')';
+    if (disjoint(A.gen, B.gen)) return 'Gender mismatch (' + ([...A.gen].join('') === 'm' ? 'men/boys' : 'women/girls') + ' vs ' + ([...B.gen].join('') === 'm' ? 'men/boys' : 'women/girls') + ')';
+    if (disjoint(A.age, B.age)) return 'Age group mismatch (' + [...A.age][0] + ' vs ' + [...B.age][0] + ')';
+    if (disjoint(A.shoe, B.shoe)) return 'Size mismatch (UK ' + [...A.shoe][0] + ' vs UK ' + [...B.shoe][0] + ')';
+    if (disjoint(A.app, B.app)) return 'Size mismatch (' + [...A.app][0].toUpperCase() + ' vs ' + [...B.app][0].toUpperCase() + ')';
+    if (disjoint(A.bed, B.bed)) return 'Size mismatch (' + [...A.bed][0] + ' vs ' + [...B.bed][0] + ')';
+    if (disjoint(A.vit, B.vit)) return 'Vitamin mismatch (' + [...A.vit].join('/').toUpperCase() + ' vs ' + [...B.vit].join('/').toUpperCase() + ')';
+    if (disjoint(A.variant, B.variant)) return 'Variant mismatch (' + [...A.variant][0] + ' vs ' + [...B.variant][0] + ')';
+    return null;
+  }
+  // details the pendency states and the orphan description does not mention: matched, flagged for a photo check
+  function attrFlags(o, e) {
+    const A = o._at || (o._at = attrsOf(o.descRaw)), B = e._at || (e._at = attrsOf(e.desc)), out = [];
+    const fams = new Set([...(o.ofam || []), ...(e.fam || [])]);
+    const colourMatters = COLOUR_FAMS.some(f => fams.has(f)) || MAKEUP.test(o.descRaw) || MAKEUP.test(e.desc);
+    if (colourMatters && B.col.size && !A.col.size && !B.col.has('multi')) out.push('colour ' + [...B.col].join('/'));
+    if (B.shade.size && !A.shade.size) out.push('shade ' + [...B.shade][0]);
+    if (B.gen.size === 1 && !A.gen.size) out.push(B.gen.has('m') ? 'men/boys' : 'women/girls');
+    if (B.shoe.size && !A.shoe.size) out.push('size UK ' + [...B.shoe][0]);
+    if (B.app.size && !A.app.size) out.push('size ' + [...B.app][0].toUpperCase());
+    if (B.bed.size && !A.bed.size) out.push(([...B.bed][0]) + ' size');
+    if (B.variant.size && !A.variant.size) out.push('variant ' + [...B.variant].join('/'));
+    const ec = modelCodes(e.desc).filter(c => !(o.codes || []).includes(c)); if (ec.length && !(o.codes || []).length) out.push('model ' + ec[0].toUpperCase());
+    return out;
+  }
   function gate(o, e) {
+    const am = attrMismatch(o, e); if (am) return am;
     // a model code in the orphan description (NH500, RS-200, A15) must be in the listing
     if (o.codes.length && !o.codes.some(c => e.ctext.includes(c))) return 'Model code ' + o.codes[0].toUpperCase() + ' not in salvaging description';
     // strengths written as % (Niacinamide 10% ≠ 5%): when both sides state one, they must share it
@@ -1119,6 +1183,24 @@ async function runMatch(orph, salv, combo, progress, opts) {
     if (!t || own.has(t) || isProductWord(t) || (df.get(t) || 0) > 400) return '';   // a common word ("mid", "heavy") is not a brand name
     return 'Different brand (orphan ' + o.brand.toUpperCase() + ' vs salvaging "' + t + '")';
   }
+  // typical product value of a brand = median value of the salvaging listings it opens (null when fewer than 3)
+  const brandVals = new Map();
+  for (const e of pool) { if (e.isCombo || !(e.value > 0) || !e.toks.length) continue; let a = brandVals.get(e.toks[0]); if (!a) brandVals.set(e.toks[0], a = []); a.push(e.value); }
+  const typCache = new Map();
+  function brandTypical(t) {
+    if (typCache.has(t)) return typCache.get(t);
+    const a = (brandVals.get(t) || []).slice().sort((x, y) => x - y); const v = a.length >= 3 ? a[a.length >> 1] : null;
+    typCache.set(t, v); return v;
+  }
+  function vagueOk(o, e, real) {
+    if (!/ftpl|meesho/i.test(e.client || '') || !(e.value > 0)) return null;
+    const t0 = e.toks[0];
+    const PATTERN = /^(floral|printed|print|solid|striped|stripe|checked|check|checkered|embroidered|plain|self|design|designer|ethnic|traditional|casual|formal|party|fancy|stylish|trendy|cotton|rayon|silk|denim|georgette|chiffon|crepe|polyester|analog|digital)$/;
+    if (t0 && !(prodLike(t0) || DESCRIPTOR.has(t0) || COLOURS.has(t0) || PATTERN.test(t0) || ((tokCnt.get(t0) || 0) >= 20 && firstShare(t0) < 0.2))) return null;     // the pendency opens with a brand of its own
+    let best = null;
+    for (const v of real) { const typ = brandTypical(v.btoks[0]); if (typ == null) return null; if (!best || typ > best.typ) best = { brand: v.brand, typ }; }
+    return best && e.value >= best.typ ? best : null;
+  }
   function bestScore(o, e) {
     // EAN barcode on both sides decides on its own: same EAN = exact match, different EAN = not the product
     if (o.eans.length && e.eans.length) {
@@ -1145,8 +1227,17 @@ async function runMatch(orph, salv, combo, progress, opts) {
     const hitOk = v => { const h = brandHit(v, e); if (!h || !brandLeadOk(v, e)) return false; if (h >= 1) return true;
       const b0 = v.btoks[0], t = e.toks.slice(0, 5).find(x => x !== b0 && Math.abs(x.length - b0.length) <= 1 && lev1(x, b0));
       return !!t && !prodLike(t) && ((tokCnt.get(t) || 0) < 20 || firstShare(t) >= 0.2); };
-    if (real.length && !real.some(v => hitOk(v) || (v.clKeys && v.clKeys.length && v.clKeys.includes(e.clKey))))
+    if (real.length && !real.some(v => hitOk(v) || (v.clKeys && v.clKeys.length && v.clKeys.includes(e.clKey)))) {
+      // FTPL / Meesho pendencies often name no brand ("Women Top"): a branded orphan may match one only when the pendency's
+      // product value is at least the brand's typical value, so a Louis Vuitton watch never goes against a ₹499 "red watch"
+      const vg = vagueOk(o, e, real);
+      if (vg) {
+        const nv = o._nb || (o._nb = (() => { const v = prepVariant(Object.assign(Object.create(o), { brand: '', brandSrc: '', btoks: [].concat(...real.map(x => x.btoks)), bcompact: '', weakBrand: false })); v.btoks = []; return v; })());
+        const r = score(nv, e);
+        if (!r.reject && r.s >= CFG.MIN) { r.rule = 'Vague pendency (no brand) — value checked'; r.basis = 'Pendency names no brand (' + e.client + '); its value ₹' + e.value + ' ≥ ' + vg.brand.toUpperCase() + ' typical ₹' + vg.typ; r.b = 1; return r; }
+      }
       return { s: 0, reject: 'Brand not in salvaging description (' + real.map(v => v.brand.toUpperCase()).join(' / ') + ')', rs: Math.max(best ? best.s : 0, rej ? rej.rs || 0 : 0), brandReq: true };
+    }
     if (best && best.s >= CFG.MIN) return best;
     return rej && (!best || rej.rs > best.s) ? rej : (best || { s: 0 });
   }
@@ -1220,8 +1311,8 @@ async function runMatch(orph, salv, combo, progress, opts) {
           if (!(same && e.ptype === 'FLOOR')) why = 'it is ' + (same ? 'same-site LOSS' : 'cross-site') + '; orphans aged up to ' + CFG.SHORT_ORPHAN_AGE + ' days match same-site FLOOR only';
           else if (e.isCombo && noComboAge) why = 'it is a combo AWB; orphans aged under ' + CFG.COMBO_MIN_ORPHAN_AGE + ' days match single-product AWBs only';
           else if (e.age == null || e.age < o.age + CFG.SHORT_MIN_GAP) why = 'salvaging ageing ' + (e.age == null ? 'unknown' : e.age) + ' vs orphan ' + o.age + ' (orphans aged up to ' + CFG.SHORT_ORPHAN_AGE + ' days need salvaging ageing of at least ' + (o.age + CFG.SHORT_MIN_GAP) + ')';
-        } else if (o.age != null && e.age != null && e.age < o.age + CFG.LONG_MIN_GAP)
-          why = 'salvaging ageing ' + e.age + ' is less than orphan ageing ' + o.age;
+        } else if (e.ptype === 'FLOOR' && o.age != null && e.age != null && e.age < o.age + CFG.LONG_MIN_GAP)
+          why = 'FLOOR salvaging ageing ' + e.age + ' vs orphan ' + o.age + ' (FLOOR needs salvaging ageing of at least ' + (o.age + CFG.LONG_MIN_GAP) + '; LOSS has no ageing check)';
         let r = bestScore(o, e);
         if (why) {
           if (!r.reject && r.s >= CFG.MIN && (!ageBlocked || r.s > ageBlocked.s)) ageBlocked = { s: r.s, why, e };
@@ -1359,6 +1450,8 @@ async function runMatch(orph, salv, combo, progress, opts) {
     }
     const e = pool[p.e];
     const notes = [p.basis];
+    { const fl = attrFlags(o, e); if (fl.length) notes.unshift('CONFIRM ON IMAGE: ' + fl.join(', ')); }
+    if (e.ptype === 'LOSS' && !(o.age != null && o.age <= CFG.SHORT_ORPHAN_AGE)) notes.push('LOSS match — ageing not checked (orphan ' + (o.age == null ? '?' : o.age) + ' days, pendency ' + (e.age == null ? '?' : e.age) + ' days)');
     if (o.brandsDiffer) notes.push('Brand columns differ (' + String(r[oc.brand] || '') + ' / ' + String(oc.entered ? r[oc.entered] || '' : '') + ') — check image');
     if (p.img) notes.push('Label text: "' + o.imgSnippet + '"');
     if (o.imgQty) notes.push('Volume read from image: ' + o.imgQty);
@@ -1918,7 +2011,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
       ['Volume unverified (marked Similar)', (st.imageCheck && st.imageCheck.unverified) || 0],
       ['Match rules', '1 Brand+Desc→Product/category · 2 Entered Brand+Desc→Product/category · 3 Brand+Desc→Client+desc · 4 Entered Brand+Desc→Client+desc · 70% minimum'],
       ['Client name column', st.clientColumn || 'Not found (rules 3–4 skipped)'],
-      ['Ageing rules', 'Orphan ageing 0–' + st.shortAge + ' days: same-site FLOOR only, salvaging ageing ≥ orphan ageing + ' + st.shortGap + ' (combos from 3 days); ' + (st.shortAge + 1) + '+ days: FLOOR then LOSS, same site then cross-site, salvaging ageing ≥ orphan ageing'],
+      ['Ageing rules', 'Orphan ageing 0–' + st.shortAge + ' days: same-site FLOOR only, salvaging ageing ≥ orphan ageing + ' + st.shortGap + ' (combos from 3 days); ' + (st.shortAge + 1) + '+ days: FLOOR then LOSS, same site then cross-site; FLOOR needs salvaging ageing ≥ orphan ageing + 1, LOSS has no ageing check (flagged)'],
       ['AGEING column', 'Salvaging max_ageing'], ['Age column', 'Salvaging ageing − Orphan ageing (days)']]), 'Run Summary');
     const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true });
     save('Orphan_Salvaging_Matches_' + stamp() + '.xlsx', new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
