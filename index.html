@@ -254,7 +254,7 @@ footer{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);color:v
         <ul class="guards">
           <li>Single-product AWBs always come first, at every level (same-site FLOOR, same-site LOSS, cross-site FLOOR, cross-site LOSS). A combo AWB is used only when an orphan has no single-product match, and each combo item goes to a different orphan.</li>
           <li>A pack written in the salvaging description is also a combo: "Pack of 2", "Set of 6", "2 Packs", "500g X 2", "2x 50 ml" become 2–12 identical items, and a list like "Roll On X 1, Body Lotion X 1, Body Wash X 2" is split into its products. Packs of more than 12 stay one item. Mobile phones are never packs ("Redmi X2" is a model name).</li>
-          <li>A combo, gift set, gift pack or hamper written in the salvaging description with two or more different products joined by "&amp;", "+", "and" or commas is a combo too ("Magic Combo – Magic Soap &amp; Magic Facewash" = 2 items, "Blanc EDT (50ml) &amp; Black EDT (50ml) … Gift Set" = 2 items of 50 ml, a scrubber set listing back scrubber, scalp massager, face brush and wall hook = one item each). "7 in 1 Hair Mask" without combo/set is one product.</li>
+          <li>A combo, gift set, gift pack or hamper written in the salvaging description with two or more different products joined by "&amp;", "+", "and" or commas is a combo too ("Magic Combo – Magic Soap &amp; Magic Facewash" = 2 items, "Blanc EDT (50ml) &amp; Black EDT (50ml) … Gift Set" = 2 items of 50 ml, a scrubber set listing back scrubber, scalp massager, face brush and wall hook = one item each). "7 in 1 Hair Mask" without combo/set is one product. Two products written one after the other with a pack count ("3 Pack Magic Soap Magic Facewash 100ml X 1") are a combo too.</li>
           <li>Combo AWBs have no minimum share: a combo is matched even when only some of its items are found, and COMBO REMARKS shows how many (for example "partial (1 of 8 items) — manual review").</li>
           <li>All items of one combo AWB must come from orphans at the same site; the site that covers the most items is kept.</li>
           <li>Site names are matched ignoring "_" and spaces, plus these mappings: NCR BAMNOLI A BLOCK = NCR Bamnoli DC, Kolkata CXD DC = Kolkata XD DC, BLR Superstore = Bangalore Superstore DC.</li>
@@ -267,8 +267,11 @@ footer{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);color:v
         <ul class="guards">
           <li>Brand + product type + key ingredient are the core of a match ("Vitamin C+E … Moisturizer" = "Vitamin C+E Moisturizer … 60 ml"); marketing words like Super Bright or Luxury count for little. 70% is the floor, 85%+ is Exact, cross-site needs 80%+ with the brand matching (90%+ without a brand).</li>
           <li>The listing must name the orphan's product type, so a shampoo never matches a hair spray, a face wash never matches a soap, and a protein shake never matches oats. The type is read from the orphan description before "with / for / in". A named flavour or variant must also be in the listing (Strawberry ≠ Watermelon), and so must the body area (a hair serum never matches a face serum). Words that are part of the brand name ("The Plant Fix") don't count as product detail.</li>
-          <li>Brands are recognised with a one-letter typo in either the Brand or Entered Brand column ("dot&amp;kay" = Dot &amp; Key).</li>
-          <li>Product words in a brand column ("Mustard oil", "Face wash", "Shampoo") are not treated as a brand. When the Brand column names a real brand and the salvaging listing opens with a different brand, the pair is rejected (JIVO ≠ "Sarfa … Mustard Oil"), even if Entered Brand or the description match. Accented letters count as plain ones (AQUÉRIA = Aqueria, L'ORÉAL = L'Oreal).</li>
+                    <li><b>Brand rule.</b> Brand (read at capture) and Entered Brand (typed) are both checked. A value is a brand unless it is empty-type ("NA", "No brand", "Local") or only product words ("Mustard oil", "Water bottle", "Leather belt", "Gold chain"). Which words are product words is learnt from the salvaging base: brands open the listing (Dabur, Nivea, Roadster 95–100%), product words almost never do (shampoo 0%, oil 2%, bottle 3%). Product words typed after a brand are dropped ("Ghar soap and face wash" → Ghar).</li>
+          <li>When a brand is known, the salvaging description must carry that brand (one-letter typos and joined spellings allowed: "dot&amp;kay" = Dot &amp; Key, "ANTOSHAN" = Santoshan), or come from that client when the brand is a client name. A different brand, or a listing with no brand, is not matched. Brands that are ordinary words ("Every", "Wow", "Joy") must open the listing. If Brand and Entered Brand name two different real brands, either may match and Notes says "Brand columns differ — check image".</li>
+          <li>Orphans with no brand match only on a detailed description: at least 3 product words in common. "Gold chain", "Leather belt", "Shower Gel Bottle" are not matched.</li>
+          <li>Salvaging descriptions are cleaned before matching: the 2-character seller code after the first word ("Ghar <s>JV</s> Soaps", "Bella <s>EY</s> Vita", "Pack <s>SR</s> of 5"), leading "New" / "Free" / "Original" and "[sku_…]" tags are ignored. The original text is still shown.</li>
+          <li>EAN barcode: when the orphan (description, barcode or label text) and the salvaging description both carry a 13-digit EAN, the same EAN is an exact match and a different EAN is never a match.</li>
           <li>Category must agree with what the salvaging description is (Footwear brand ≠ jeans), unless the orphan's own description clearly names the product (a face wash tagged "Footwear" is treated as a face wash).</li>
           <li>Run-together salvaging text is split into words ("SuperBrightGelMoisturizer"), and "+" is not treated as a word.</li>
           <li>Volume / weight / pack count: when both sides state it, the orphan's must be equal to the salvaging one or bigger by up to double (Henko 1 kg never matches a 2 kg pouch). Equal volume comes first, ahead of the site and FLOOR/LOSS order (a same-site LOSS with the same volume beats a same-site FLOOR with a bigger one); then bigger, closest first; then listings that state no volume.</li>
@@ -277,7 +280,7 @@ footer{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);color:v
           <li>Personal Care, Beauty, Home &amp; Kitchen: if only the salvaging side states a volume, it is read from the images when Image volume check is on. If it can't be read, the match drops to Similar and is flagged "confirm on image".</li>
           <li>Accessory never matches a primary product (cover, case, guard, cable ≠ phone).</li>
           <li>Rules 3–4 need a client name column in the Salvaging Base (client_name / Client Name / Client).</li>
-          <li>Also kept as labelled fallbacks: description only, brand only (no description), and image text. Filter the Match Basis column to see them.</li>
+          <li>Also kept as labelled fallbacks: description only (orphans with no brand, 3+ words), brand only (no description) and image text. Filter the Match Basis column to see them.</li>
           <li>No brand and no description, or packaging-only text (plastic bag, box, Shadowfax), is excluded with a reason, unless image reading is on. Then the text printed on the brand image is read first, then the tag image, then the back image, and the orphan is matched when a salvaging title's brand and product words appear on the label.</li>
         </ul>
         <h3>FLOOR vs LOSS</h3>
@@ -379,7 +382,7 @@ const GENERIC = new Set(('plastic bag bags box boxes cardboard carton container 
   'tube tubes fabric clothing cloth clothes think ahead wrapper package parcel envelope jar jars can tin shoe shoes shirt shirts pant pants ' +
   'object thing material label tag unknown unidentified packaging pack sachet roll paper polybag cover transparent white black blue red green ' +
   'small big large medium round square printed').split(/\s+/));
-const JUNK_VAL = /^(|-|na|n\/a|nan|nil|nill|null|none|no|unknown|not visible|not clear|not specified|not available|no brand|no brand name|detected brand name|brand|generic|0|unbranded|not mentioned)$/;
+const JUNK_VAL = /^(|-|na|n\/a|nan|nil|nill|null|none|no|unknown|not visible|not clear|not specified|not available|no brand|no brand name|nobrand|n a|local|local brand|detected brand name|brand|generic|0|unbranded|not mentioned|nil brand|without brand)$/;
 
 function norm(s) {
   return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')   // "AQUÉRIA" → "AQUERIA", "L'ORÉAL" → "L'OREAL"
@@ -496,6 +499,24 @@ const CAT_ALLOW = {
 };
 const ACC_WORDS = new Set(['cover', 'case', 'protector', 'tempered', 'screenguard', 'guard', 'strap', 'cable', 'charger', 'adapter', 'adaptor', 'nib']);
 const PRIMARY_WORDS = new Set(['phone', 'laptop', 'tablet', 'watch', 'smartwatch', 'earbud', 'headphone', 'camera', 'ipad', 'iphone', 'macbook']);
+
+/* ---------- salvaging description clean-up ---------- */
+// 47% of salvaging descriptions carry a 2-character seller code as the 2nd word ("Ghar JV Soaps", "Bella EY Vita", "Pack SR of 5", "7 :L in 1");
+// "New" / "Free" / "Original" prefixes, "[sku_…]" tags and "(Pack +R of 2)" push the brand out of first place. Removed before matching only.
+const CODE_KEEP = new Set('of in to on by my me we go no ok or an as at is it be do so up tv uk us eu xl xs hd pc ac dc 3d 4k 5g 4g 2x 3x ii mr ms dr st bb cc'.split(' '));
+const PHONE_RE = /\b(mobile|phone|smartphone|5g|4g|lte|dual\s*sim|\d+\s*gb|ram|rom|galaxy|redmi|moto|realme|vivo|oppo|iphone|nokia)\b/i;
+function cleanSalvDesc(d) {
+  let s = String(d == null ? '' : d);
+  s = s.replace(/\[\s*sku_[^\]]*\]/gi, ' ').replace(/\{\s*"ean"\s*:\s*"?(\d*)"?\s*\}/gi, ' $1 ');
+  s = s.replace(/\(\s*pack\s+\S{1,3}\s+of\s*/gi, '(Pack of ');
+  s = s.replace(/\s+/g, ' ').trim().replace(/^(?:new|free|original)\s+/i, '');
+  if (!PHONE_RE.test(s)) {
+    const m = s.match(/^(\S+)\s+(\S{2})\s+/);
+    if (m && /^[A-Z0-9:+)(\-.\/]{2}$/.test(m[2]) && /[A-Z0-9]/.test(m[2]) && !CODE_KEEP.has(m[2].toLowerCase())) s = m[1] + ' ' + s.slice(m[0].length);
+  }
+  return s;
+}
+function eansOf(text) { return [...new Set((String(text || '').match(/(?<!\d)\d{13}(?!\d)/g) || []).filter(x => /^[0-9]/.test(x)))]; }
 
 /* ---------- misc ---------- */
 function isPackagingBrand(b) { const k = keyOf(b); return /shadowfax|shadowfa|hadowfa|shadofax|shdowfax|sfx/.test(k); }
@@ -614,6 +635,20 @@ async function runMatch(orph, salv, combo, progress, opts) {
     const items = uniq.map(p => p.toLowerCase().includes(lead.toLowerCase()) ? p : lead + ' ' + p);
     items.mixed = true; return items;
   }
+  // two different products written one after the other, with a pack/combo marker: "3 Pack Magic Soap Magic Facewash 100ml X 1" → soap + face wash
+  const B2B_TYPE = new Set(tokens('soap facewash shampoo conditioner serum toner sunscreen lotion cream moisturizer bodywash scrub mask oil perfume deo lipstick kajal eyeliner mascara foundation primer'));
+  function backToBack(desc) {
+    if (!/\b\d+\s*packs?\b|[a-z)]\s*[x×]\s*\d{1,2}\b/i.test(desc)) return null;
+    const head = desc.split(/\s(?:with|for|enriched|infused)\s|[|,(]/i)[0];
+    const t = tokens(head); const at = [];
+    t.forEach((x, i) => { if (B2B_TYPE.has(x)) at.push(i); });
+    const kinds = new Set(at.map(i => t[i]));
+    if (kinds.size < 2 || at.some((i, k) => k && i - at[k - 1] < 2)) return null;   // "Cream Lotion" side by side = one product
+    const items = []; let from = 0;
+    at.forEach((i, k) => { const end = k === at.length - 1 ? t.length : i + 1; items.push(t.slice(from, end).join(' ')); from = i + 1; });
+    if (items.length < 2 || items.length > 6) return null;
+    items.mixed = true; return items;
+  }
   function packItems(raw) {
     const desc = String(raw == null ? '' : raw);
     // mobile phones never come in packs: "Redmi X2" / "Galaxy X 2" is a model name, not a count
@@ -621,25 +656,26 @@ async function runMatch(orph, salv, combo, progress, opts) {
     const segs = desc.split(/\s*,\s*/).filter(Boolean);
     const cnt = seg => { const m = seg.match(/[a-z)]\s*[x×]\s*(\d{1,2})\s*$/i); return m ? +m[1] : 0; };
     if (segs.length >= 2 && segs.filter(cnt).length >= 2) {
-      const out = [];
+      const out = [], lead = (desc.trim().match(/^[^\s,]+/) || [''])[0];   // the brand written once at the start ("mCaffeine Roll On X 1, Body Lotion X 1")
       for (const sg of segs) { if (!cnt(sg) && tokens(sg).join('').length < 3) continue;   // a cut-off fragment (",B") is not an item
-        const n = cnt(sg) || 1, d = sg.replace(/\s*[x×]\s*\d{1,2}\s*$/i, ''); for (let i = 0; i < Math.min(n, 12); i++) out.push(d); }
+        const n = cnt(sg) || 1, d0 = sg.replace(/\s*[x×]\s*\d{1,2}\s*$/i, ''), d = lead && !d0.toLowerCase().includes(lead.toLowerCase()) ? lead + ' ' + d0 : d0; for (let i = 0; i < Math.min(n, 12); i++) out.push(d); }
       if (out.length >= 2) { out.mixed = true; return out; }
     }
     const pats = [/\b(?:pack|set|combo)\s*of\s*(\d{1,3})\b/i, /\b(\d{1,2})\s*packs\b/i,
       /\d+(?:\.\d+)?\s*(?:ml|g|gm|gms|kg|l|ltr)\s*[x×]\s*(\d{1,2})\b/i, /\b(\d{1,2})\s*[x×]\s*\d+(?:\.\d+)?\s*(?:ml|g|gm|gms|kg|l|ltr)\b/i,
       /[a-z)]\s+[x×]\s*(\d{1,2})\b(?!\s*(?:cm|mm|inch|in|ft|m)\b)/i];
     for (const re of pats) { const m = desc.match(re); if (m) { const n = +m[1]; if (n >= 2 && n <= 12) return Array(n).fill(desc); if (n > 12) return null; } }
-    return namedCombo(desc);
+    return namedCombo(desc) || backToBack(desc);
   }
-  function addEntry(base, descRaw, isCombo, compIdx, compCount, pcatRaw) {
-    const desc = String(descRaw == null ? '' : descRaw);
+  function addEntry(base, descRaw, isCombo, compIdx, compCount, pcatRaw, showRaw) {
+    const desc = cleanSalvDesc(descRaw);                         // seller codes / New / Free / [sku_…] removed for matching
+    const show = showRaw != null ? String(showRaw) : String(descRaw == null ? '' : descRaw);
     const cat = catText(pcatRaw !== undefined ? pcatRaw : (sc.pcat ? base[sc.pcat] : ''));
     const t = tokens(desc + (cat ? ' ' + cat : ''));            // rule 1/2: product name and category
     if (!t.length) return;
     const site = base ? siteKey(base[sc.site]) : '';
     pool.push({
-      i: pool.length, awb: String(base[sc.awb]).trim(), desc, toks: t, tset: new Set(t), ntext: ' ' + norm(desc) + ' ',
+      i: pool.length, awb: String(base[sc.awb]).trim(), desc, show, eans: eansOf(showRaw != null ? showRaw : descRaw), toks: t, tset: new Set(t), ntext: ' ' + norm(desc) + ' ',
       ctext: norm(desc).replace(/\s/g, ''), q: quantities(desc), fam: families(t),
       site, siteRaw: base[sc.site], age: num(base[sc.age]), month: sc.month ? base[sc.month] : '', mrank: monthRank(sc.month ? base[sc.month] : ''),
       ptype: ptypeOf(base), isCombo, compIdx, compCount, cat,
@@ -657,8 +693,8 @@ async function runMatch(orph, salv, combo, progress, opts) {
       g.forEach((c, k) => addEntry(r, c[cc.desc], true, k, g.length, cc.pcat && catText(c[cc.pcat]) ? c[cc.pcat] : undefined));
     } else {
       // a pack written inside the description ("Pack of 2", "Set of 6", "500g X 2", "Body Wash X 2, Lotion X 1") is a combo too
-      const items = packItems(r[sc.desc]);
-      if (items) { const n0 = pool.length; items.forEach((d, k) => addEntry(r, d, true, k, items.length)); for (let i = n0; i < pool.length; i++) pool[i].pack = items.mixed ? 'mixed' : 'pack'; packAwbs++; }
+      const items = packItems(cleanSalvDesc(r[sc.desc]));
+      if (items) { const n0 = pool.length; items.forEach((d, k) => addEntry(r, d, true, k, items.length, undefined, items.mixed ? d : r[sc.desc])); for (let i = n0; i < pool.length; i++) pool[i].pack = items.mixed ? 'mixed' : 'pack'; packAwbs++; }
       else addEntry(r, r[sc.desc], false, 0, 1);
     }
   }
@@ -686,6 +722,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
     const ct = e.ctext; // compact index for brand lookups (multi-word brands)
   }
   const salvSites = new Set(pool.map(e => e.site));
+  const eanIdx = new Map(); for (const e of pool) for (const x of e.eans) { let a = eanIdx.get(x); if (!a) eanIdx.set(x, a = []); a.push(e.i); }
   // rules 3/4: client name index (site → client → rows, and cross-site client → rows with ageing > 20)
   const clientSite = new Map(), clientCross = new Map(), clientKeys = new Set();
   for (const e of pool) {
@@ -715,6 +752,47 @@ async function runMatch(orph, salv, combo, progress, opts) {
     clientMatchCache.set(bc, out); return out;
   }
 
+  const STRICT_TYPE = new Set(tokens('sunscreen serum toner shampoo conditioner facewash cleanser soap lipstick perfume deo bodywash mask scrub toothpaste mouthwash sanitizer handwash kajal eyeliner mascara foundation primer concealer'));
+  /* ---- brand dictionary from the salvaging base ----
+     a brand opens the listing (86% first word, 91% within the first three); product words almost never do
+     (shampoo 0%, soap 1%, oil 2%, bottle 3%, water 4%) → decide from the data which words are brands */
+  const tokCnt = new Map(), tokFirst = new Map(), leadBigram = new Set();
+  for (const [, r] of salvByAwb) {
+    const t = tokens(cleanSalvDesc(r[sc.desc])); if (!t.length) continue;
+    for (const x of new Set(t)) tokCnt.set(x, (tokCnt.get(x) || 0) + 1);
+    tokFirst.set(t[0], (tokFirst.get(t[0]) || 0) + 1);
+    for (let i = 0; i < Math.min(4, t.length - 1); i++) leadBigram.add(t[i] + ' ' + t[i + 1]);
+  }
+  const firstShare = t => { const c = tokCnt.get(t) || 0; return c ? (tokFirst.get(t) || 0) / c : 0; };
+  const statProduct = t => (tokCnt.get(t) || 0) >= 20 && firstShare(t) < 0.2;       // e.g. water, bottle, mustard, leather, gold, wooden
+  const prodLike = t => isProductWord(t) || STRICT_TYPE.has(t) || statProduct(t);
+  // the brand part of a Brand / Entered Brand value, or '' when it is not a brand
+  //   "Ghar soap and face wash" → "ghar", "Loreal paris total repair shampoo" → "loreal paris", "Mustard oil" / "Water bottle" → ''
+  function brandPart(raw, descRaw) {
+    const b = cleanBrand(raw); if (!b) return '';
+    const bt = tokens(b); if (!bt.length) return '';
+    // not a brand: product words only ("Mustard oil", "Water bottle", "Gold chain", "Wooden table"): every word is product-like
+    // and at least one names a product. Common-word brands with no product noun stay brands ("Wonder Fresh", "Every Drop", "Thank You")
+    const noun = t => GENERIC.has(t) || !!FAM[t] || INGREDIENT.has(t) || FORM_WORDS.has(t) || EXTRA_TYPE.has(t) || STRICT_TYPE.has(t);
+    if (productWordsOnly(bt, descRaw) || (bt.every(prodLike) && bt.some(noun))) return '';
+    const words = b.split(' '); const keep = []; let prev = '', started = false;
+    for (const w of words) {
+      const t = tokens(w)[0];
+      if (!t) { if (started) keep.push(w); continue; }          // "and", "the", "&" inside a brand ("Dot and Key")
+      if (!started) { started = true; keep.push(w); prev = t; continue; }   // the brand keeps its first word ("Moon Star", "Every Drop", "Body Cupid")
+      const prod = isProductWord(t) || STRICT_TYPE.has(t) || !!FAM[t] || INGREDIENT.has(t);   // cut only at a product word ("SunSwitch" stays whole)
+      if (prod) break;
+      keep.push(w); prev = t;
+    }
+    while (keep.length && !tokens(keep[keep.length - 1]).length) keep.pop();
+    return keep.join(' ').trim();
+  }
+  // brands that are ordinary words ("Every", "Shadow", "Joy", "Wow") count only near the start of the listing
+  function brandLeadOk(v, e) {
+    const t = (v.btoks || [])[0]; if (!t) return true;
+    if ((tokCnt.get(t) || 0) < 20 || firstShare(t) >= 0.5) return true;
+    const i = e.toks.indexOf(t); return i >= 0 && i <= (firstShare(t) < 0.2 ? 1 : 4);   // "Every" must open the listing, not "… for every day use"
+  }
   // shoes / electronics: every brand has many models, so the orphan description must name the model ("Air Winflo 12", "Rockerz 450").
   // Brand + "Shoe" / "Running shoes" / "Wireless earbuds" / "Bluetooth speaker" cannot identify the exact product.
   const DESCRIPTOR = new Set(('men mens man women womens woman boy boys girl girls kid kids unisex adult ladies gents baby ' +
@@ -739,18 +817,17 @@ async function runMatch(orph, salv, combo, progress, opts) {
   /* ---- prepare orphans ---- */
   const O = orph.map((r, idx) => {
     const brandRaw = r[oc.brand], entRaw = oc.entered ? r[oc.entered] : '';
-    let brand = cleanBrand(brandRaw), brandSrc = brand ? 'Brand' : '', entProduct = false;
     const descRaw = cleanDesc(r[oc.desc]);
+    let brand = brandPart(brandRaw, descRaw), brandSrc = brand ? 'Brand' : '', entProduct = false;
     const UNCLEAR = /not\s*visible|not\s*clear|unidentified|unknown|detected brand name|no visible|unable|cannot|shadowfax|hadowfa/i;
     const unclearText = UNCLEAR.test(String(brandRaw || '')) || UNCLEAR.test(String(r[oc.desc] || ''));
     if (!brand && entRaw) { // rule 10: fall back to ENTERED BRAND
-      const eb = cleanBrand(entRaw); const et = tokens(eb);
-      if (eb && et.length && !productWordsOnly(et, descRaw)) { brand = eb; brandSrc = 'Entered Brand'; } else if (eb && et.length) entProduct = true;
+      const eb = brandPart(entRaw, descRaw);
+      if (eb) { brand = eb; brandSrc = 'Entered Brand'; } else if (tokens(cleanBrand(entRaw)).length) entProduct = true;
     }
     let btoks = tokens(brand);
     const bdf = btoks.length ? Math.min(...btoks.map(t => df.get(t) || 0)) : 0;
     let weakBrand = btoks.length > 0 && bdf > 400;           // brand words that are common English ("basic", "soft", "flowers")
-    if (brandSrc === 'Entered Brand' && bdf > 120 && btoks.length < 2 && !clientKeysFor(brand).length) { brand = ''; btoks = []; brandSrc = ''; weakBrand = false; }
     // a brand that is only generic words is not a brand
     if (!btoks.length || btoks.every(t => GENERIC.has(t))) { brand = ''; btoks = []; brandSrc = ''; }
     const dt = tokens(descRaw).filter(t => !btoks.includes(t));
@@ -764,7 +841,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
       idx, r, site: siteKey(r[oc.site]), siteRaw: r[oc.site], age: num(r[oc.age]),
       brand, brandSrc, btoks, weakBrand, entProduct: entProduct && !brand, bcompact: brand.replace(/\s/g, ''), descRaw, dt, specific,
       ofam, imgQty: imageQty[idx] || '', q: quantities(descRaw + (imageQty[idx] ? ' ' + imageQty[idx] : '')), allow,
-      keys: [...new Set([...btoks, ...dt])], unclearText,
+      keys: [...new Set([...btoks, ...dt])], unclearText, eans: eansOf(String(r[oc.desc] || '') + ' ' + (oc.barcode ? String(r[oc.barcode] || '') : '')),
       models: (String(descRaw).match(/(?<![\d.])\d{2,4}(?![\d.]|\s*(?:%|ml|l\b|ltr|g\b|gm|gms|kg|mg|pcs|pc\b|x\b|cm|mm|inch|w\b|mah|gb|tb))/gi) || []), cat: r[oc.category],
       acc: dt.some(x => ACC_WORDS.has(x)), prim: dt.some(x => PRIMARY_WORDS.has(x))
     };
@@ -775,6 +852,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
   for (const o of O) {
     const it = imageText[o.idx];
     o.imgSrc = it && it.text ? it.src : ''; o.itoks = o.imgSrc ? tokens(it.text) : [];
+    if (o.imgSrc) o.eans = [...new Set([...o.eans, ...eansOf(it.text)])];
     o.itset = new Set(o.itoks); o.imgSnippet = o.imgSrc ? String(it.text).replace(/\s+/g, ' ').slice(0, 90) : '';
     if (o.itoks.length) {
       const known = [...o.itset].filter(t => df.has(t)).sort((a, b) => idf(b) - idf(a)).slice(0, 25);
@@ -802,12 +880,15 @@ async function runMatch(orph, salv, combo, progress, opts) {
     o.clKeys = clientKeysFor(o.brand);
     o.variants = [o];
     const other = o.brandSrc === 'Brand' ? (oc.entered ? o.r[oc.entered] : '') : (o.brandSrc === 'Entered Brand' ? o.r[oc.brand] : '');
-    const ob = cleanBrand(other), obt = tokens(ob);
-    if (ob && obt.length && !productWordsOnly(obt, o.descRaw) && ob.replace(/\s/g, '') !== o.bcompact) {
+    const ob = brandPart(other, o.descRaw), obt = tokens(ob);
+    if (ob && obt.length && ob.replace(/\s/g, '') !== o.bcompact) {
       const bdf = Math.min(...obt.map(t => df.get(t) || 0));
       const isClient = clientKeysFor(ob).length > 0;
       const src = o.brandSrc === 'Brand' ? 'Entered Brand' : 'Brand';
-      if (src === 'Brand' || bdf <= 120 || obt.length >= 2 || isClient) {
+      // both columns name a real brand and they disagree (not a typo / spelling of each other): flag for a photo check
+      const oc2 = ob.replace(/\s/g, ''), mc = o.bcompact;
+      if (!(oc2.includes(mc) || mc.includes(oc2) || lev1(oc2, mc))) o.brandsDiffer = true;
+      {
         const v = prepVariant(Object.assign(Object.create(o), { brand: ob, brandSrc: src, btoks: obt, bcompact: ob.replace(/\s/g, ''), weakBrand: bdf > 400 && !isClient }));
         o.variants.push(v);
         o.keys = [...new Set([...o.keys, ...obt])];
@@ -822,7 +903,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
     if (o.btoks.length && e.ntext.includes(' ' + o.btoks.join(' ') + ' ')) return 1;
     if (o.btoks.length >= 2 && o.bcompact.length >= 5 && e.ctext.includes(o.bcompact)) return 1;   // "dot and key" vs "dotandkey"
     // fuzzy: single-token brand within 1 edit of a salvaging token (OCR noise) — Brand column only
-    if (o.btoks.length === 1 && o.btoks[0].length >= 6) { const bt = o.btoks[0], c0 = bt[0], c1 = bt[1]; for (const t of e.tset) if ((t[0] === c0 || t[1] === c1 || t[0] === c1) && Math.abs(t.length - bt.length) <= 1 && lev1(t, bt)) return 0.9; }
+    if (o.btoks.length === 1 && o.btoks[0].length >= 6) { const bt = o.btoks[0], c0 = bt[0], c1 = bt[1]; for (const t of e.tset) if ((t[0] === c0 || t[1] === c1 || t[0] === c1 || t[1] === c0) && Math.abs(t.length - bt.length) <= 1 && lev1(t, bt)) return 0.9; }
     // multi-word brand with a one-letter typo in a later word ("dot & kay" → "Dot & Key"): first word exact, the rest within one letter
     if (o.btoks.length >= 2 && e.tset.has(o.btoks[0]) && o.btoks.every(bt => e.tset.has(bt) || (bt.length >= 3 && [...e.tset].some(t => t[0] === bt[0] && Math.abs(t.length - bt.length) <= 1 && lev1(t, bt))))) return 0.9;
     return 0;
@@ -870,7 +951,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
   // product type = the last product noun before "with / for / in / infused", "|", "," or "("
   // ("Ghar Soaps Magic Face Wash" → face wash, "Protein Shake in Double Chocolate" → shake, "Face Wash with Vitamin C Serum" → face wash)
   const AREA = new Set('hair scalp face eye lip body nail foot feet hand underarm beard'.split(' '));
-  const STRICT_TYPE = new Set(tokens('sunscreen serum toner shampoo conditioner facewash cleanser soap lipstick perfume deo bodywash mask scrub toothpaste mouthwash sanitizer handwash kajal eyeliner mascara foundation primer concealer'));
+  const AREA_OF = [['facewash', 'face'], ['bodywash', 'body'], ['shampoo', 'hair'], ['conditioner', 'hair'], ['hairoil', 'hair'], ['lipstick', 'lip'], ['facial', 'face']];
   function headPart(raw) { return String(raw || '').split(/\s(?:with|for|in|infused|enriched|containing)\s|[|,(:]/i)[0]; }
   function headType(raw) {
     const text = String(raw || '');
@@ -881,13 +962,19 @@ async function runMatch(orph, salv, combo, progress, opts) {
   function coreInit(o) {          // computed per brand variant (own property, never inherited from the base orphan)
     if (Object.prototype.hasOwnProperty.call(o, '_types')) return;
     // product type = the last product noun in the description ("…Gel Moisturizer" → moisturizer, "…Face Serum" → serum)
-    const h = headType(o.descRaw);
+    let h = headType(o.descRaw);
+    // a product word that is part of the brand name in the description ("Ghar Soaps Magic Body Lotion") is not the type when
+    // the description names the product later: the last product / form word wins (lotion)
+    if (h && (o.btoks || []).length) {
+      const ht = tokens(headPart(o.descRaw)), bi = ht.indexOf(o.btoks[o.btoks.length - 1]), hi = ht.indexOf(h);
+      if (bi >= 0 && hi === bi + 1) { const later = ht.slice(hi + 1).filter(t => isProductNoun(t) || ['lotion', 'cream', 'gel', 'oil', 'spray', 'powder', 'wash'].includes(t)); if (later.length) h = later[later.length - 1]; }
+    }
     // a brand word is not the product type when the brand is written in the description ("Ghar Soaps Magic Face Wash"),
     // but it is when only the product is written ("Magic Soap 100gm" with brand Ghar Soaps → soap)
     const dtk = tokens(o.descRaw), bIn = (o.btoks || []).length && o.btoks.every(t => dtk.includes(t));
     o._types = h && !(bIn && o.btoks.includes(h)) ? [h] : [];
     // brand words (both brand columns, including one-letter typos) are not key words
-    const bt = [...new Set([].concat(...(o.variants || [o]).map(v => v.btoks || [])))];
+    const bt = [...new Set([].concat(...(o.variants || [o]).map(v => v.btoks || [])))].filter(b => !statProduct(b));   // "salicylic acid" typed into Entered Brand is product detail
     const isBrandWord = t => bt.some(b => b === t || (b.length >= 3 && t[0] === b[0] && Math.abs(t.length - b.length) <= 1 && lev1(t, b)));
     o._keys = [...new Set(o.specific.filter(t => !o._types.includes(t) && !FORM_WORDS.has(t) && !MARKETING.has(t) && !isBrandWord(t)))];
     o._lead = new Set(tokens(o.descRaw).slice(0, 4));                         // brand-name zone of the orphan description
@@ -899,7 +986,17 @@ async function runMatch(orph, salv, combo, progress, opts) {
   function typeConflict(o, e) {
     coreInit(o);
     // a hair serum is not a face serum: the listing must cover the body area the orphan names
-    if (o._areas.length && !o._areas.some(a => e.tset.has(a)) && [...e.tset].some(t => AREA.has(t))) return true;
+    if (o._areas.length) {
+      const ea = new Set([...e.tset].filter(t => AREA.has(t)));
+      for (const [w, a] of AREA_OF) if (e.tset.has(w)) ea.add(a);
+      if (ea.size && !o._areas.some(a => ea.has(a))) return true;
+    }
+    if (e._ht === undefined) {   // the first part of the title that names a product ("deconstruct | Fluid Brightening Sunscreen …" → sunscreen)
+      e._ht = '';
+      for (const part of String(e.desc).split('|')) { const n = tokens(headPart(part)).filter(isProductNoun); if (n.length) { e._ht = n[n.length - 1]; break; } }
+    }
+    if (o._types.length && e._ht && STRICT_TYPE.has(e._ht) && e._ht !== o._types[0] && !(TYPE_SYN[o._types[0]] || []).includes(e._ht)
+        && STRICT_TYPE.has(o._types[0]) && !tokens(o.descRaw).includes(e._ht)) return true;   // soap ≠ face wash even when "Soaps" is in the brand
     if (!o._types.length) {
       // the orphan names no clear type ("Skin Brightening Cream 50g") and the listing is a distinct product (a sunscreen) the orphan never mentions
       if (o.brand) return false;                     // only for orphans without a brand: with a brand, brand + description decide
@@ -956,7 +1053,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
       const early = new Set(e.toks.slice(0, 6));
       if (!o.specific.some(t => early.has(t))) s = Math.min(s, 0.6);
       else if (d.specHit >= 3) { /* full strength */ }
-      else if (d.specHit === 2) s = Math.min(s, o.entProduct ? 0.6 : 0.80);   // Entered Brand held only product words ("Rose body lotion"): two words cannot identify it
+      else if (d.specHit === 2) s = Math.min(s, 0.6);   // no brand: two words (Gold chain, Leather belt, Shower gel) cannot identify one shipment   // Entered Brand held only product words ("Rose body lotion"): two words cannot identify it
       else s = Math.min(s, 0.6);   // a single generic noun with no brand cannot identify a shipment
     }
     if (o.modelRe && !o.modelRe.test(e.ntext)) { s *= 0.85; basis += '; model/number in orphan desc not found'; }
@@ -991,6 +1088,11 @@ async function runMatch(orph, salv, combo, progress, opts) {
     return 'Different brand (orphan ' + o.brand.toUpperCase() + ' vs salvaging "' + t + '")';
   }
   function bestScore(o, e) {
+    // EAN barcode on both sides decides on its own: same EAN = exact match, different EAN = not the product
+    if (o.eans.length && e.eans.length) {
+      if (o.eans.some(x => e.eans.includes(x))) return { s: 1, b: 1, d: 1, specHit: 3, basis: 'EAN barcode match', rule: 'EAN barcode match', ean: true };
+      return { s: 0, reject: 'EAN barcode differs (' + o.eans[0] + ' vs ' + e.eans[0] + ')', rs: 0 };
+    }
     const ob = otherBrand(o, e);
     let best = null, rej = null;
     for (const v of o.variants) {
@@ -1004,6 +1106,15 @@ async function runMatch(orph, salv, combo, progress, opts) {
       }
     }
     if (ob) return { s: 0, reject: ob, rs: Math.max(best ? best.s : 0, rej ? rej.rs : 0) };
+    // a real brand in Brand or Entered Brand: the listing must carry that brand (one-letter typos and joined spellings allowed),
+    // or be from that client when the brand is a client name. A different brand, or no brand, is not a match.
+    const real = o.variants.filter(v => v.brand);
+    // a one-letter-typo hit must land near the start, on a word that is a brand in the listings ("Koijic" ≠ kojic acid, "Khurta" ≠ kurta)
+    const hitOk = v => { const h = brandHit(v, e); if (!h || !brandLeadOk(v, e)) return false; if (h >= 1) return true;
+      const b0 = v.btoks[0], t = e.toks.slice(0, 5).find(x => x !== b0 && Math.abs(x.length - b0.length) <= 1 && lev1(x, b0));
+      return !!t && !prodLike(t) && ((tokCnt.get(t) || 0) < 20 || firstShare(t) >= 0.2); };
+    if (real.length && !real.some(v => hitOk(v) || (v.clKeys && v.clKeys.length && v.clKeys.includes(e.clKey))))
+      return { s: 0, reject: 'Brand not in salvaging description (' + real.map(v => v.brand.toUpperCase()).join(' / ') + ')', rs: Math.max(best ? best.s : 0, rej ? rej.rs || 0 : 0), brandReq: true };
     if (best && best.s >= CFG.MIN) return best;
     return rej && (!best || rej.rs > best.s) ? rej : (best || { s: 0 });
   }
@@ -1064,6 +1175,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
     if (!noCross && (o.dt.length || o.itoks.length)) scopes.push('cross');   // cross-site needs description evidence
     for (const scope of scopes) {
       const cand = new Set(candidates(o, scope)); for (const i of clientCands(o, scope)) cand.add(i);
+      for (const x of o.eans) for (const i of eanIdx.get(x) || []) { const e = pool[i]; if (scope === 'site' ? e.site === o.site : (e.site !== o.site && e.age > CFG.CROSS_AGE)) cand.add(i); }
       for (const i of cand) {
         const e = pool[i];
         const same = e.site === o.site;
@@ -1081,7 +1193,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
           if (!r.reject && r.s >= CFG.MIN && (!ageBlocked || r.s > ageBlocked.s)) ageBlocked = { s: r.s, why, e };
           continue;
         }
-        if (o.itoks.length) { const ri = scoreImg(o, e); if (ri.reject && !(r.s >= CFG.MIN)) r = ri; else if (!ri.reject && ri.s > (r.s || 0)) r = ri; }
+        if (o.itoks.length && !r.brandReq && !r.ean) { const ri = scoreImg(o, e); if (ri.reject && !(r.s >= CFG.MIN)) r = ri; else if (!ri.reject && ri.s > (r.s || 0)) r = ri; }
         if (r.reject) { if (r.rs >= CFG.MIN && (!bestReject || r.rs > bestReject.s)) bestReject = { s: r.rs, why: r.reject }; continue; }
         if (r.s < CFG.MIN) continue;
         const exact = r.s >= CFG.EXACT;
@@ -1213,6 +1325,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
     }
     const e = pool[p.e];
     const notes = [p.basis];
+    if (o.brandsDiffer) notes.push('Brand columns differ (' + String(r[oc.brand] || '') + ' / ' + String(oc.entered ? r[oc.entered] || '' : '') + ') — check image');
     if (p.img) notes.push('Label text: "' + o.imgSnippet + '"');
     if (o.imgQty) notes.push('Volume read from image: ' + o.imgQty);
     if (e.bundle && !e.isCombo) notes.push('Pack/bundle in salvaging desc — verify quantity');
@@ -1234,7 +1347,7 @@ async function runMatch(orph, salv, combo, progress, opts) {
       'Orphan Category': r[oc.category] == null ? '' : r[oc.category],
       'Orpahn Brand': r[oc.brand] == null ? '' : r[oc.brand], 'Entered Brand': oc.entered && r[oc.entered] != null ? r[oc.entered] : '',
       'Orphan Description': o.descRaw || ('[Brand only] ' + (o.brandSrc === 'Entered Brand' ? r[oc.entered] : r[oc.brand])),
-      'Salvaging Description': e.desc,
+      'Salvaging Description': e.show,
       'Brand image url': oc.brandImg ? (r[oc.brandImg] || '') : '',
       'tag image': oc.tagImg ? (r[oc.tagImg] || '') : '',
       'Pendency Type': e.ptype, 'Picked Month': e.month || '',
