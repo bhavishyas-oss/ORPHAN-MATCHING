@@ -269,12 +269,14 @@ footer{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);color:v
           <li>The listing must name the orphan's product type, so a shampoo never matches a hair spray, a face wash never matches a soap, and a protein shake never matches oats. The type is read from the orphan description before "with / for / in". A named flavour or variant must also be in the listing (Strawberry ≠ Watermelon), and so must the body area (a hair serum never matches a face serum). Words that are part of the brand name ("The Plant Fix") don't count as product detail.</li>
                     <li><b>Brand rule.</b> Brand (read at capture) and Entered Brand (typed) are both checked. A value is a brand unless it is empty-type ("NA", "No brand", "Local") or only product words ("Mustard oil", "Water bottle", "Leather belt", "Gold chain"). Which words are product words is learnt from the salvaging base: brands open the listing (Dabur, Nivea, Roadster 95–100%), product words almost never do (shampoo 0%, oil 2%, bottle 3%). Product words typed after a brand are dropped ("Ghar soap and face wash" → Ghar).</li>
           <li>When a brand is known, the salvaging description must carry that brand (one-letter typos and joined spellings allowed: "dot&amp;kay" = Dot &amp; Key, "ANTOSHAN" = Santoshan), or come from that client when the brand is a client name. A different brand, or a listing with no brand, is not matched. Brands that are ordinary words ("Every", "Wow", "Joy") must open the listing. If Brand and Entered Brand name two different real brands, either may match and Notes says "Brand columns differ — check image".</li>
+          <li>A description that is only the brand ("safari", "VAN HEUSEN", "LAKMÉ") is not matched: a brand sells many products. Marketplaces and couriers are not brands (Flipkart, Flipkart Plus, Amazon, Myntra, Meesho, Ajio, JioMart, Nykaa, FirstCry, Tata CLiQ, Shadowfax…). The client-name rule (3/4) needs at least 2 real product words in common ("Plus" alone is not enough).</li>
+          <li>Model codes written in the orphan description (NH500, A15, OP11) must be in the listing. Strengths written as % must agree when both sides state one (Niacinamide 10% ≠ 5%). Detergents, soaps and cleaners: powder ≠ liquid ≠ gel ≠ bar.</li>
           <li>Orphans with no brand match only on a detailed description: at least 3 product words in common. "Gold chain", "Leather belt", "Shower Gel Bottle" are not matched.</li>
           <li>Salvaging descriptions are cleaned before matching: the 2-character seller code after the first word ("Ghar <s>JV</s> Soaps", "Bella <s>EY</s> Vita", "Pack <s>SR</s> of 5"), leading "New" / "Free" / "Original" and "[sku_…]" tags are ignored. The original text is still shown.</li>
           <li>EAN barcode: when the orphan (description, barcode or label text) and the salvaging description both carry a 13-digit EAN, the same EAN is an exact match and a different EAN is never a match.</li>
           <li>Category must agree with what the salvaging description is (Footwear brand ≠ jeans), unless the orphan's own description clearly names the product (a face wash tagged "Footwear" is treated as a face wash).</li>
           <li>Run-together salvaging text is split into words ("SuperBrightGelMoisturizer"), and "+" is not treated as a word.</li>
-          <li>Volume / weight / pack count: when both sides state it, the orphan's must be equal to the salvaging one or bigger by up to double (Henko 1 kg never matches a 2 kg pouch). Equal volume comes first, ahead of the site and FLOOR/LOSS order (a same-site LOSS with the same volume beats a same-site FLOOR with a bigger one); then bigger, closest first; then listings that state no volume.</li>
+          <li>Volume / weight / pack count: when both sides state it, the orphan's must be equal to the salvaging one or bigger by up to double (Henko 1 kg never matches a 2 kg pouch). If one side gives only a weight and the other only a volume, they are compared as 1 g = 1 ml (1 kg powder never matches a 5 L liquid; 50 g cream = 50 ml). Equal volume comes first, ahead of the site and FLOOR/LOSS order (a same-site LOSS with the same volume beats a same-site FLOOR with a bigger one); then bigger, closest first; then listings that state no volume.</li>
           <li>Shoes and electronics (mobiles, earbuds, headphones, speakers, chargers, smartwatches, trimmers, dryers…): every brand has many models, so the orphan description must name the model ("Air Winflo 12", "Rockerz 450"). "Shoe", "Running shoes", "Wireless earbuds" or a brand alone are not matched.</li>
           <li>Orphans without a brand: when the listing is a clearly different product the orphan never names, it is rejected ("Skin Brightening Cream" ≠ a brightening sunscreen).</li>
           <li>Personal Care, Beauty, Home &amp; Kitchen: if only the salvaging side states a volume, it is read from the images when Image volume check is on. If it can't be read, the match drops to Similar and is flagged "confirm on image".</li>
@@ -450,6 +452,9 @@ function qtyFit(a, b) {
     }
     rank = Math.max(rank, best); return null;
   };
+  // one side gives only a weight, the other only a volume (1 kg powder vs 5 L liquid): compare them as 1 g = 1 ml
+  if (a.w.length && !a.v.length && b.v.length && !b.w.length) { const w = one(a.w, b.v, 'Weight vs volume', ' g/ml'); return w ? { why: w } : { rank }; }
+  if (a.v.length && !a.w.length && b.w.length && !b.v.length) { const w = one(a.v, b.w, 'Volume vs weight', ' ml/g'); return w ? { why: w } : { rank }; }
   const why = one(a.v, b.v, 'Volume', ' ml') || one(a.w, b.w, 'Weight', ' g') ||
     (a.pack && b.pack ? one([a.pack], [b.pack], 'Pack size', ' pcs') : null);
   return why ? { why } : { rank };
@@ -520,7 +525,9 @@ function eansOf(text) { return [...new Set((String(text || '').match(/(?<!\d)\d{
 
 /* ---------- misc ---------- */
 function isPackagingBrand(b) { const k = keyOf(b); return /shadowfax|shadowfa|hadowfa|shadofax|shdowfax|sfx/.test(k); }
-function cleanBrand(b) { const s = norm(b); if (JUNK_VAL.test(s) || isPackagingBrand(b) || s.length < 2) return ''; return s; }
+// marketplaces and couriers are where a product was sold or shipped, not its brand ("Flipkart Plus", "Amazon", "Myntra")
+const MARKETPLACE = /^(flipkart( plus| supermart| grocery| health| shopsy)?|amazon( fresh| in| india)?|myntra|meesho|ajio|jio ?mart|nykaa( fashion)?|first ?cry|tata ?cliq|snapdeal|shadowfax|big ?basket|blinkit|zepto|swiggy( instamart)?|instamart|shopsy|purplle|limeroad|pepperfry|ekart|delhivery|xpressbees|blue ?dart|ecom ?express|dtdc)$/;
+function cleanBrand(b) { const s = norm(b); if (JUNK_VAL.test(s) || isPackagingBrand(b) || MARKETPLACE.test(s) || s.length < 2) return ''; return s; }
 function cleanDesc(d) {
   const raw = String(d == null ? '' : d).trim(); const s = norm(raw);
   if (JUNK_VAL.test(s) || /^not (visible|clear)|^unidentified|^no visible|^unable|^cannot|^can t/.test(s) || isPackagingBrand(raw) && tokens(raw).length <= 2) return '';
@@ -814,6 +821,19 @@ async function runMatch(orph, salv, combo, progress, opts) {
       !(/^\d+$/.test(t) && +t <= 15) && t.length > 1) || (o.models || []).some(n => +n > 15);   // "Nokia 105", "Rockerz 450"
     return model ? '' : (isShoe ? 'footwear' : 'electronics');
   }
+  const FORMS = tokens('powder liquid gel bar tablet pod capsule').filter((x, i, a) => a.indexOf(x) === i);
+  const WASHERS = tokens('detergent soap cleaner dishwash handwash laundry');
+  function pctsOf(raw) { return [...new Set([...String(raw || '').matchAll(/(\d{1,2}(?:\.\d)?)\s*%/g)].map(m => String(+m[1])).filter(x => +x > 0 && +x < 99))]; }
+  // model codes: letters and digits written together ("NH500", "RS-200", "A15"), not sizes, SPF, vitamins or ingress ratings
+  function modelCodes(raw) {
+    const out = [];
+    for (const m of String(raw || '').matchAll(/\b([a-z]{1,4})-?(\d{2,5})([a-z]?)\b/gi)) {
+      const L = m[1].toLowerCase();
+      if (/^(spf|pa|upf|ip|x|no|vol|size|uk|us|eu|sku|pack|set|of|pc|pcs|v|w|kw|mah|gb|tb|hz|mp|ml|gm|kg|mg|cm|mm|in|ft|ltr|yrs|yr|age|gen|b|c|d|e|k|vit|h|hr|hrs|day|days|ce|bis|isi|fssai|lot|mfg|exp|mrp|rs|inr)$/.test(L)) continue;
+      out.push((L + m[2] + m[3]).toLowerCase());
+    }
+    return [...new Set(out)];
+  }
   /* ---- prepare orphans ---- */
   const O = orph.map((r, idx) => {
     const brandRaw = r[oc.brand], entRaw = oc.entered ? r[oc.entered] : '';
@@ -841,7 +861,8 @@ async function runMatch(orph, salv, combo, progress, opts) {
       idx, r, site: siteKey(r[oc.site]), siteRaw: r[oc.site], age: num(r[oc.age]),
       brand, brandSrc, btoks, weakBrand, entProduct: entProduct && !brand, bcompact: brand.replace(/\s/g, ''), descRaw, dt, specific,
       ofam, imgQty: imageQty[idx] || '', q: quantities(descRaw + (imageQty[idx] ? ' ' + imageQty[idx] : '')), allow,
-      keys: [...new Set([...btoks, ...dt])], unclearText, eans: eansOf(String(r[oc.desc] || '') + ' ' + (oc.barcode ? String(r[oc.barcode] || '') : '')),
+      keys: [...new Set([...btoks, ...dt])], unclearText, codes: modelCodes(descRaw), pcts: pctsOf(descRaw),
+      form: (() => { const t = tokens(descRaw); return FORMS.find(f => t.includes(f)) || ''; })(), washer: tokens(descRaw).some(w => WASHERS.includes(w)), eans: eansOf(String(r[oc.desc] || '') + ' ' + (oc.barcode ? String(r[oc.barcode] || '') : '')),
       models: (String(descRaw).match(/(?<![\d.])\d{2,4}(?![\d.]|\s*(?:%|ml|l\b|ltr|g\b|gm|gms|kg|mg|pcs|pc\b|x\b|cm|mm|inch|w\b|mah|gb|tb))/gi) || []), cat: r[oc.category],
       acc: dt.some(x => ACC_WORDS.has(x)), prim: dt.some(x => PRIMARY_WORDS.has(x))
     };
@@ -926,6 +947,15 @@ async function runMatch(orph, salv, combo, progress, opts) {
     return { s: 0.78 * covO + 0.22 * covS, hit, specHit };
   }
   function gate(o, e) {
+    // a model code in the orphan description (NH500, RS-200, A15) must be in the listing
+    if (o.codes.length && !o.codes.some(c => e.ctext.includes(c))) return 'Model code ' + o.codes[0].toUpperCase() + ' not in salvaging description';
+    // strengths written as % (Niacinamide 10% ≠ 5%): when both sides state one, they must share it
+    if (o.pcts.length) { const ep = pctsOf(e.desc); if (ep.length && !o.pcts.some(x => ep.some(y => y === x || y.replace('.', '') === x.replace('.', '')))) return 'Strength mismatch (' + o.pcts[0] + '% vs ' + ep[0] + '%)'; }
+    // detergents / soaps / cleaners: powder ≠ liquid ≠ gel ≠ bar
+    if (o.form && (WASHERS.some(w => e.tset.has(w)) || o.washer)) {
+      const ef = FORMS.filter(f => e.tset.has(f));
+      if (ef.length && !ef.includes(o.form)) return 'Form mismatch (' + o.form + ' vs ' + ef[0] + ')';
+    }
     // a wrong orphan Category is overridden when the orphan's own description names the same kind of product
     if (o.allow && e.fam.size && ![...e.fam].some(f => o.allow.has(f)) && !(o.ofam && o.ofam.size && [...e.fam].some(f => o.ofam.has(f)))) return 'Category conflict (' + (o.cat || '-') + ' vs ' + [...e.fam].join('/') + ')';
     const qc = qtyConflict(o.q, e.q); if (qc) return qc;
@@ -1068,6 +1098,8 @@ async function runMatch(orph, salv, combo, progress, opts) {
     const d = descScore(v, e);
     let s = Math.max(0.5 + 0.5 * d.s, coreScore(v, e, 1));
     if (d.specHit === 0) s = Math.min(s, 0.6);                    // client alone is not enough: the product must match too
+    const real = new Set(v.dt.filter(t => !GENERIC.has(t) && !MARKETING.has(t) && !DESCRIPTOR.has(t) && e.tset.has(t)));
+    if (real.size < 2) s = Math.min(s, 0.6);                       // at least 2 real product words in common ("Plus" alone is not a product)
     if (v.modelRe && !v.modelRe.test(e.ntext)) s *= 0.85;
     if (typeConflict(v, e)) s = Math.min(s, 0.6);
     const g = gate(v, e); if (g) return { s: 0, reject: g, rs: s };
@@ -1162,6 +1194,8 @@ async function runMatch(orph, salv, combo, progress, opts) {
   for (let k = 0; k < O.length; k++) {
     if (k % 400 === 0) { await new Promise(r => setTimeout(r, 0)); } if (k % 250 === 0) progress(0.12 + 0.75 * k / O.length, 'Matching orphans… ' + k.toLocaleString() + ' / ' + O.length.toLocaleString());
     const o = O[k];
+    if (!o.itoks.length && o.brand && (!o.descRaw || !tokens(o.descRaw).some(t => !(o.variants || [o]).some(v => (v.btoks || []).includes(t)) && !MARKETING.has(t)))) {
+      excluded[k] = true; unmatchedReason[k] = 'Excluded — description has only the brand (e.g. "safari", "VAN HEUSEN"); a brand sells many products, so it cannot be matched to one'; continue; }
     if (!o.itoks.length && !o.brand && !o.descRaw) { excluded[k] = true; unmatchedReason[k] = 'Excluded — no brand and no product description'; continue; }
     { const bt = [].concat(...(o.variants || [o]).map(v => v.btoks || [])), nm = needsModel(o, bt);
       if (nm) { excluded[k] = true; unmatchedReason[k] = 'Excluded — ' + nm + ' description has no model name (e.g. "Shoe", "Wireless earbuds"); every brand has many models, so it cannot be matched to one product'; continue; } }
